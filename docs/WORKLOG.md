@@ -13,3 +13,12 @@
 - Generated a localhost self-signed TLS certificate outside the repository; preserved the package default nginx site symlink by moving it to a timestamped backup.
 - Enabled devopsapp.service and nginx. Verified HTTP 301, HTTPS health 200, root endpoint, service status, listeners and directory ownership. See evidence/01-deployment.txt.
 - Created isolated worktrees inside .worktrees for feature/monitoring and feature/security-hardening from the verified main branch.
+
+## Phase 2
+
+- Parallel agents implemented security, monitoring, and automation. The initial SSH config inspection failed because /run/sshd did not exist; starting ssh.service through systemd fixed it. The existing ED25519 key was authorized locally and a separate key-only session succeeded before any password authentication change.
+- SSH config validation and key login succeeded after the hardening reload. UFW activated with the nftables backend; its only inbound allow rules are 22, 80 and 443 TCP for IPv4 and IPv6. Key login succeeded again after enabling UFW.
+- Deliberate application stop produced nginx 502, no upstream listener and a direct curl connection failure; restart restored HTTPS. The temporary loopback HTTPS reject rule was removed after its counter confirmed the fault; HTTPS and UFW recovered.
+- Monitoring passed healthy, WARN, CRIT, invalid-input and real app-outage cases, with a running systemd timer. Both Bash scripts passed ShellCheck.
+- Monitoring PR #1 merged. Security PR #2 initially conflicted on the same README Operations line. Combined both changes manually, committed and pushed the resolution. GitHub first returned a stale-base merge error; checking the PR's current mergeability and retrying succeeded.
+- setup.sh dry-run and two real setup executions returned 0. Existing settings and TLS certificate were preserved (fingerprint identical); SSH post-reload login, UFW policy and all services remained healthy. Separate clean VM provisioning was not performed.

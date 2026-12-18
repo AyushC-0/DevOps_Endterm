@@ -1,0 +1,31 @@
+$ git log --oneline --graph --decorate --all
+*   c2a7743 (HEAD -> main, origin/main) Merge pull request #2 from AyushC-0/feature/security-hardening
+|\  
+| *   f43c89e (origin/feature/security-hardening, feature/security-hardening) fix: resolve README security and monitoring merge conflict
+| |\  
+| |/  
+|/|   
+* |   238291d Merge pull request #1 from AyushC-0/feature/monitoring
+|\ \  
+| * | 593c857 (origin/feature/monitoring, feature/monitoring) docs: demonstrate healthy and failing monitoring checks
+| * | e73c74b feat: schedule health checks with a systemd timer
+| * | a6becde feat: implement resource and HTTPS health monitoring
+* | | 6a6a07f feat: automate idempotent Ubuntu deployment and safe SSH checks
+* | | 1dee0ae docs: add rendered server architecture diagram
+* | | e34f590 docs: describe network request lifecycle and deployment boundaries
+|/ /  
+| * c6fcc4c docs: diagnose and restore service and network failures
+| * 74bad62 docs: verify SSH and least-access firewall configuration
+| * 7353fe7 feat: enforce key-only SSH and prohibit root login
+|/  
+* 184ad22 chore: exclude local feature worktrees
+* 1bd2433 docs: capture live service deployment and permissions
+* 4b8ef59 feat: define hardened Gunicorn service and nginx TLS proxy
+* 0e770b7 feat: implement Flask endpoints and external application settings
+* 57bd76b docs: introduce project architecture and operations
+* 3780766 docs: establish deployment contract and record host preflight
+* c83318e chore: initialize project and ignore local secrets
+$ git rev-list --count HEAD
+19
+$ gh pr list --state merged --json number,title,url,state,mergedAt
+[{"mergedAt":"2026-12-18T13:44:18Z","number":2,"state":"MERGED","title":"feat: harden SSH and verify network recovery","url":"https://github.com/AyushC-0/DevOps_Endterm/pull/2"},{"mergedAt":"2026-12-18T13:42:49Z","number":1,"state":"MERGED","title":"feat: monitor service health and resources","url":"https://github.com/AyushC-0/DevOps_Endterm/pull/1"}]

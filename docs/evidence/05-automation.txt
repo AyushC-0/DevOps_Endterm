@@ -1,0 +1,119 @@
+$ shellcheck scripts/setup.sh scripts/healthcheck.sh
+ShellCheck exit: 0
+$ sudo scripts/setup.sh --dry-run --ssh-user atopc --ssh-key /home/atopc/.ssh/id_ed25519
+[2026-12-18T19:14:45+05:30] Prerequisite checks passed. No changes made.
+[2026-12-18T19:14:45+05:30] Would install packages, deploy application and nginx TLS, verify SSH key login, configure UFW, and enable the monitor timer.
+[2026-12-18T19:14:45+05:30] Actual package, service, SSH and firewall validation occurs during a real setup.
+Dry-run exit: 0
+$ sudo openssl x509 -in /etc/nginx/devopsapp-tls/devopsapp.crt -noout -fingerprint
+SHA1 Fingerprint=7F:BE:8D:3D:B2:CC:F6:A2:6A:D2:85:CA:AA:0A:01:5C:28:AB:71:E0
+=== Setup run 1 ===
+$ sudo scripts/setup.sh --ssh-user atopc --ssh-key /home/atopc/.ssh/id_ed25519
+[2026-12-18T19:14:45+05:30] Installing missing Ubuntu packages.
+[2026-12-18T19:14:45+05:30] Creating least-privilege application account and directories.
+[2026-12-18T19:14:45+05:30] Installing application and dependencies.
+Requirement already satisfied: Flask==3.1.2 in /opt/devopsapp/venv/lib/python3.12/site-packages (from -r /opt/devopsapp/app/requirements.txt (line 1)) (3.1.2)
+Requirement already satisfied: gunicorn==23.0.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from -r /opt/devopsapp/app/requirements.txt (line 2)) (23.0.0)
+Requirement already satisfied: blinker>=1.9.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (1.9.0)
+Requirement already satisfied: click>=8.1.3 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (8.5.1)
+Requirement already satisfied: itsdangerous>=2.2.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (2.2.0)
+Requirement already satisfied: jinja2>=3.1.2 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (3.1.6)
+Requirement already satisfied: markupsafe>=2.1.1 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (3.0.4)
+Requirement already satisfied: werkzeug>=3.1.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (3.1.9)
+Requirement already satisfied: packaging in /opt/devopsapp/venv/lib/python3.12/site-packages (from gunicorn==23.0.0->-r /opt/devopsapp/app/requirements.txt (line 2)) (26.4)
+[2026-12-18T19:14:47+05:30] Keeping existing /etc/devopsapp/app.conf
+[2026-12-18T19:14:47+05:30] Keeping existing /etc/devopsapp/app.env (upstream must match nginx).
+[2026-12-18T19:14:48+05:30] Configuring nginx and the local self-signed certificate.
+[2026-12-18T19:14:48+05:30] Keeping existing certificate and key.
+Certificate will not expire
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable nginx
+[2026-12-18T19:14:50+05:30] Checking nginx HTTPS health through the actual upstream.
+{"status":"ok"}
+
+[2026-12-18T19:14:50+05:30] Starting OpenSSH and testing a separate public-key connection.
+Synchronizing state of ssh.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable ssh
+[2026-12-18T19:14:52+05:30] Separate localhost public-key login succeeded.
+[2026-12-18T19:14:53+05:30] Validated SSH hardening and successful post-reload login.
+[2026-12-18T19:14:53+05:30] Configuring UFW for SSH, HTTP and HTTPS.
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                  
+80/tcp                     ALLOW IN    Anywhere                  
+443/tcp                    ALLOW IN    Anywhere                  
+22/tcp (v6)                ALLOW IN    Anywhere (v6)             
+80/tcp (v6)                ALLOW IN    Anywhere (v6)             
+443/tcp (v6)               ALLOW IN    Anywhere (v6)             
+[2026-12-18T19:14:54+05:30] Installing monitor script, persistent log and timer.
+[2026-12-18T19:14:55+05:30] Setup complete. Verify via curl --cacert /etc/nginx/devopsapp-tls/devopsapp.crt https://localhost/health
+Setup exit: 0
+$ sudo openssl x509 -in /etc/nginx/devopsapp-tls/devopsapp.crt -noout -fingerprint
+SHA1 Fingerprint=7F:BE:8D:3D:B2:CC:F6:A2:6A:D2:85:CA:AA:0A:01:5C:28:AB:71:E0
+$ systemctl is-active devopsapp nginx ssh devopsapp-monitor.timer
+active
+active
+active
+active
+=== Setup run 2 ===
+$ sudo scripts/setup.sh --ssh-user atopc --ssh-key /home/atopc/.ssh/id_ed25519
+[2026-12-18T19:14:55+05:30] Installing missing Ubuntu packages.
+[2026-12-18T19:14:56+05:30] Creating least-privilege application account and directories.
+[2026-12-18T19:14:56+05:30] Installing application and dependencies.
+Requirement already satisfied: Flask==3.1.2 in /opt/devopsapp/venv/lib/python3.12/site-packages (from -r /opt/devopsapp/app/requirements.txt (line 1)) (3.1.2)
+Requirement already satisfied: gunicorn==23.0.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from -r /opt/devopsapp/app/requirements.txt (line 2)) (23.0.0)
+Requirement already satisfied: blinker>=1.9.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (1.9.0)
+Requirement already satisfied: click>=8.1.3 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (8.5.1)
+Requirement already satisfied: itsdangerous>=2.2.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (2.2.0)
+Requirement already satisfied: jinja2>=3.1.2 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (3.1.6)
+Requirement already satisfied: markupsafe>=2.1.1 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (3.0.4)
+Requirement already satisfied: werkzeug>=3.1.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (3.1.9)
+Requirement already satisfied: packaging in /opt/devopsapp/venv/lib/python3.12/site-packages (from gunicorn==23.0.0->-r /opt/devopsapp/app/requirements.txt (line 2)) (26.4)
+[2026-12-18T19:14:56+05:30] Keeping existing /etc/devopsapp/app.conf
+[2026-12-18T19:14:56+05:30] Keeping existing /etc/devopsapp/app.env (upstream must match nginx).
+[2026-12-18T19:14:58+05:30] Configuring nginx and the local self-signed certificate.
+[2026-12-18T19:14:58+05:30] Keeping existing certificate and key.
+Certificate will not expire
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable nginx
+[2026-12-18T19:14:59+05:30] Checking nginx HTTPS health through the actual upstream.
+{"status":"ok"}
+
+[2026-12-18T19:14:59+05:30] Starting OpenSSH and testing a separate public-key connection.
+Synchronizing state of ssh.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable ssh
+[2026-12-18T19:15:01+05:30] Separate localhost public-key login succeeded.
+[2026-12-18T19:15:02+05:30] Validated SSH hardening and successful post-reload login.
+[2026-12-18T19:15:02+05:30] Configuring UFW for SSH, HTTP and HTTPS.
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                  
+80/tcp                     ALLOW IN    Anywhere                  
+443/tcp                    ALLOW IN    Anywhere                  
+22/tcp (v6)                ALLOW IN    Anywhere (v6)             
+80/tcp (v6)                ALLOW IN    Anywhere (v6)             
+443/tcp (v6)               ALLOW IN    Anywhere (v6)             
+[2026-12-18T19:15:03+05:30] Installing monitor script, persistent log and timer.
+[2026-12-18T19:15:04+05:30] Setup complete. Verify via curl --cacert /etc/nginx/devopsapp-tls/devopsapp.crt https://localhost/health
+Setup exit: 0
+$ sudo openssl x509 -in /etc/nginx/devopsapp-tls/devopsapp.crt -noout -fingerprint
+SHA1 Fingerprint=7F:BE:8D:3D:B2:CC:F6:A2:6A:D2:85:CA:AA:0A:01:5C:28:AB:71:E0
+$ systemctl is-active devopsapp nginx ssh devopsapp-monitor.timer
+active
+active
+active
+active
