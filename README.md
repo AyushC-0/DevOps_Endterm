@@ -10,6 +10,6 @@ Client → nginx (80 → 443) → Gunicorn (127.0.0.1:8000) → Flask
 
 ## Operations
 
-Monitor resource thresholds and the HTTPS health endpoint with the scheduled healthcheck.
+Use key-only SSH and maintain the restricted UFW inbound policy; monitor resource thresholds and the HTTPS health endpoint with the scheduled healthcheck.
 
 See [the deployment plan](docs/PLAN.md) and [work log](docs/WORKLOG.md).

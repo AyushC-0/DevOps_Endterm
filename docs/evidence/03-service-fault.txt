@@ -1,0 +1,72 @@
+$ curl -ksS -o /dev/null -w "%{http_code}" https://localhost/health
+200
+$ sudo systemctl stop devopsapp.service
+$ curl -ki --max-time 5 https://localhost/health
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   166  100   166    0     0  15724      0 --:--:-- --:--:-- --:--:-- 16600
+HTTP/1.1 502 Bad Gateway
+Server: nginx/1.24.0 (Ubuntu)
+Date: Fri, 18 Dec 2026 13:41:57 GMT
+Content-Type: text/html
+Content-Length: 166
+Connection: keep-alive
+
+<html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx/1.24.0 (Ubuntu)</center>
+</body>
+</html>
+$ systemctl status devopsapp.service --no-pager -n 5
+○ devopsapp.service - DevOps Endterm Flask application
+     Loaded: loaded (/etc/systemd/system/devopsapp.service; enabled; preset: enabled)
+     Active: inactive (dead) since Fri 2026-12-18 19:11:57 IST; 59ms ago
+   Duration: 7min 49.937s
+    Process: 3544 ExecStart=/opt/devopsapp/venv/bin/gunicorn --bind ${APP_HOST}:${APP_PORT} --workers ${GUNICORN_WORKERS} --access-logfile - --error-logfile - app:app (code=exited, status=0/SUCCESS)
+   Main PID: 3544 (code=exited, status=0/SUCCESS)
+        CPU: 1.425s
+
+Dec 18 19:11:56 NEO gunicorn[3544]: [2026-12-18 19:11:56 +0530] [3544] [ERROR] Worker (pid:3550) was sent SIGTERM!
+Dec 18 19:11:56 NEO gunicorn[3544]: [2026-12-18 19:11:56 +0530] [3544] [INFO] Shutting down: Master
+Dec 18 19:11:57 NEO systemd[1]: devopsapp.service: Deactivated successfully.
+Dec 18 19:11:57 NEO systemd[1]: Stopped devopsapp.service - DevOps Endterm Flask application.
+Dec 18 19:11:57 NEO systemd[1]: devopsapp.service: Consumed 1.425s CPU time, 43.2M memory peak, 0B memory swap peak.
+$ sudo journalctl -u devopsapp.service -n 10 --no-pager
+Dec 18 19:11:56 NEO systemd[1]: Stopping devopsapp.service - DevOps Endterm Flask application...
+Dec 18 19:11:56 NEO gunicorn[3550]: [2026-12-18 19:11:56 +0530] [3550] [INFO] Worker exiting (pid: 3550)
+Dec 18 19:11:56 NEO gunicorn[3549]: [2026-12-18 19:11:56 +0530] [3549] [INFO] Worker exiting (pid: 3549)
+Dec 18 19:11:56 NEO gunicorn[3544]: [2026-12-18 19:11:56 +0530] [3544] [INFO] Handling signal: term
+Dec 18 19:11:56 NEO gunicorn[3544]: [2026-12-18 19:11:56 +0530] [3544] [ERROR] Worker (pid:3549) was sent SIGTERM!
+Dec 18 19:11:56 NEO gunicorn[3544]: [2026-12-18 19:11:56 +0530] [3544] [ERROR] Worker (pid:3550) was sent SIGTERM!
+Dec 18 19:11:56 NEO gunicorn[3544]: [2026-12-18 19:11:56 +0530] [3544] [INFO] Shutting down: Master
+Dec 18 19:11:57 NEO systemd[1]: devopsapp.service: Deactivated successfully.
+Dec 18 19:11:57 NEO systemd[1]: Stopped devopsapp.service - DevOps Endterm Flask application.
+Dec 18 19:11:57 NEO systemd[1]: devopsapp.service: Consumed 1.425s CPU time, 43.2M memory peak, 0B memory swap peak.
+$ sudo ss -ltnp "( sport = :8000 )"
+State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+$ curl -sS --max-time 3 http://127.0.0.1:8000/health
+curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Couldn't connect to server
+curl exit=7
+$ sudo tail -n 2 /var/log/nginx/devopsapp-error.log
+2026/12/18 19:11:57 [error] 3695#3695: *24 connect() failed (111: Connection refused) while connecting to upstream, client: ::1, server: localhost, request: "GET /health HTTP/1.1", upstream: "http://127.0.0.1:8000/health", host: "localhost"
+$ sudo systemctl start devopsapp.service
+$ curl -ki --max-time 5 https://localhost/health (retry until ready)
+curl: (22) The requested URL returned error: 502
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100    16  100    16    0     0   1308      0 --:--:-- --:--:-- --:--:--  1333
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Fri, 18 Dec 2026 13:41:58 GMT
+Content-Type: application/json
+Content-Length: 16
+Connection: keep-alive
+
+{"status":"ok"}
+$ systemctl is-active devopsapp.service
+active
+$ sudo ss -ltnp "( sport = :8000 )"
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      2048       127.0.0.1:8000      0.0.0.0:*    users:(("gunicorn",pid=4920,fd=5),("gunicorn",pid=4919,fd=5),("gunicorn",pid=4916,fd=5))
