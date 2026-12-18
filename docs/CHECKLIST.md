@@ -2,8 +2,7 @@
 
 QA performed on 18 December 2026 on the live Ubuntu 24.04.5 LTS WSL2 instance.
 The command transcript is [08-qa.txt](evidence/08-qa.txt). Earlier phase evidence
-is linked below. This checklist records the observed state before the final
-release was tagged.
+is linked below. The independent checks record the state before tagging. Final release verification is recorded below.
 
 ## Assignment requirements
 
@@ -26,7 +25,7 @@ release was tagged.
 | 5. GitHub repo, meaningful commits, ignore configuration | Pass | [Public repository](https://github.com/AyushC-0/DevOps_Endterm), [.gitignore](../.gitignore), [Git history evidence](evidence/06-git-workflow.txt). [QA](evidence/08-qa.txt) recorded 21 reachable commits before QA and a clean tracked-file private-key/token marker scan. |
 | 5. Separate feature branches and real merged PRs | Pass | [Monitoring PR #1](https://github.com/AyushC-0/DevOps_Endterm/pull/1), [security hardening PR #2](https://github.com/AyushC-0/DevOps_Endterm/pull/2). [QA](evidence/08-qa.txt) queried GitHub and confirmed both MERGED. |
 | 5. Planned real merge conflict and manual resolution | Pass | [Merge conflict narrative](merge-conflict.md) contains merge failure, UU status, actual markers, combined resolution and commit f43c89e. |
-| 5. Annotated v1.0 tag and GitHub Release | Final publication step | The final QA commit precedes tagging. [Release target](https://github.com/AyushC-0/DevOps_Endterm/releases/tag/v1.0). Orchestrator verifies the remote tag and GitHub release after final QA commit. |
+| 5. Annotated v1.0 tag and GitHub Release | Pass | [Release v1.0](https://github.com/AyushC-0/DevOps_Endterm/releases/tag/v1.0) and [release evidence](evidence/09-release.txt) confirm the remote annotated tag, published release and matching PDF SHA-256. |
 | A. README / scripts / configs / docs | Pass | [README](../README.md), tracked [scripts](../scripts/), [configs](../configs/), [documentation](./) and [work log](WORKLOG.md). |
 | B. Four to six page PDF plus editable source | Pass | [Report PDF](report.pdf), [Markdown source](report.md), [CSS](report.css), and [PDF metadata](evidence/07-report.txt). Independent `pdfinfo` in [QA](evidence/08-qa.txt) confirms six A4 pages. |
 | B. Diagram, request lifecycle, real command outputs and fault write-up | Pass | [Rendered architecture](architecture.svg), [diagram source](architecture.dot), [Mermaid and ASCII diagrams](architecture.md), [request journey](request-lifecycle.md), [report](report.pdf), and [troubleshooting](troubleshooting.md). |
@@ -47,7 +46,7 @@ release was tagged.
 - Confirmed the app, nginx, SSH and monitor timer are enabled and active. UFW remains active and the temporary reject rule is absent. The monitor ran as appsvc with exit 0 and recorded fresh disk, memory, CPU and health entries.
 - Verified effective SSH hardening and both pre- and post-reload key-based login during the independent setup run.
 - ShellCheck and Bash syntax checks passed for both scripts. Dry-run and the independent repeat deployment returned 0.
-- GitHub reported both PRs merged. The committed PDF has six A4 pages. The tracked-file scan found no private-key headers or GitHub token patterns. The final tag was pending until the QA files were committed.
+- GitHub reported both PRs merged. The committed PDF has six A4 pages. The tracked-file scan found no private-key headers or GitHub token patterns. After the QA commit, the annotated v1.0 tag and release were published and verified in [release evidence](evidence/09-release.txt).
 
 ## Test boundaries
 

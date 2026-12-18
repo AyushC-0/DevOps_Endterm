@@ -34,3 +34,5 @@
 - ShellCheck and Bash syntax passed for both scripts. Independent dry-run and third live setup run passed; the separate SSH key connection succeeded and all four services were enabled and active.
 - Confirmed both feature PRs were merged, the commit count exceeded the requirement, the deliberate rejection rule was absent, and the tracked-file private-key/token marker scan was clean.
 - Completed the requirement and grading cross-reference in CHECKLIST.md. See evidence/08-qa.txt for independent command outputs.
+
+- Published annotated tag v1.0 and GitHub Release with report.pdf. Verified the remote tag, non-draft release and PDF asset; the public download's SHA-256 matched the local PDF. The release evidence is recorded on main after the tagged QA snapshot.

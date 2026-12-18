@@ -1,0 +1,55 @@
+$ git status --short --branch
+## main...origin/main
+$ git cat-file -t v1.0
+tag
+$ git ls-remote --tags origin v1.0 v1.0^{}
+9ed8ee1e5118fd82bf896dba934eedae517547bd	refs/tags/v1.0
+eb8f8bd150fc44a4b37c35a35bf1c71bab994401	refs/tags/v1.0^{}
+$ gh release view v1.0 --json tagName,url,isDraft,assets
+{"assets":[{"apiUrl":"https://api.github.com/repos/AyushC-0/DevOps_Endterm/releases/assets/901329664","contentType":"application/pdf","createdAt":"2026-12-18T13:52:42Z","downloadCount":0,"id":"RA_kwDOWYevHc41uTMA","label":"","name":"report.pdf","size":51715,"state":"uploaded","updatedAt":"2026-12-18T13:52:42Z","url":"https://github.com/AyushC-0/DevOps_Endterm/releases/download/v1.0/report.pdf"}],"isDraft":false,"tagName":"v1.0","url":"https://github.com/AyushC-0/DevOps_Endterm/releases/tag/v1.0"}
+$ sha256sum docs/report.pdf
+02de7285260bfa7aeb5f698fd0790d9e24076521c8de0571b5a9f41c929f7401  docs/report.pdf
+$ curl -fsSL https://github.com/AyushC-0/DevOps_Endterm/releases/download/v1.0/report.pdf | sha256sum
+02de7285260bfa7aeb5f698fd0790d9e24076521c8de0571b5a9f41c929f7401  -
+Release asset SHA-256 matches the local report.
+$ git rev-list --count HEAD
+22
+$ git log --oneline --graph --decorate --all
+* eb8f8bd (HEAD -> main, tag: v1.0, origin/main) docs: record independent acceptance tests and grading checklist
+* bd20ea8 docs: publish six-page project report with real evidence
+* 84dfafe docs: finalize setup instructions and record automation and Git checks
+*   c2a7743 Merge pull request #2 from AyushC-0/feature/security-hardening
+|\  
+| *   f43c89e (origin/feature/security-hardening, feature/security-hardening) fix: resolve README security and monitoring merge conflict
+| |\  
+| |/  
+|/|   
+* |   238291d Merge pull request #1 from AyushC-0/feature/monitoring
+|\ \  
+| * | 593c857 (origin/feature/monitoring, feature/monitoring) docs: demonstrate healthy and failing monitoring checks
+| * | e73c74b feat: schedule health checks with a systemd timer
+| * | a6becde feat: implement resource and HTTPS health monitoring
+* | | 6a6a07f feat: automate idempotent Ubuntu deployment and safe SSH checks
+* | | 1dee0ae docs: add rendered server architecture diagram
+* | | e34f590 docs: describe network request lifecycle and deployment boundaries
+|/ /  
+| * c6fcc4c docs: diagnose and restore service and network failures
+| * 74bad62 docs: verify SSH and least-access firewall configuration
+| * 7353fe7 feat: enforce key-only SSH and prohibit root login
+|/  
+* 184ad22 chore: exclude local feature worktrees
+* 1bd2433 docs: capture live service deployment and permissions
+* 4b8ef59 feat: define hardened Gunicorn service and nginx TLS proxy
+* 0e770b7 feat: implement Flask endpoints and external application settings
+* 57bd76b docs: introduce project architecture and operations
+* 3780766 docs: establish deployment contract and record host preflight
+* c83318e chore: initialize project and ignore local secrets
+$ gh pr list --state merged --json number,state,url
+[{"number":2,"state":"MERGED","url":"https://github.com/AyushC-0/DevOps_Endterm/pull/2"},{"number":1,"state":"MERGED","url":"https://github.com/AyushC-0/DevOps_Endterm/pull/1"}]
+$ systemctl is-active devopsapp nginx ssh devopsapp-monitor.timer
+active
+active
+active
+active
+$ sudo curl --cacert /etc/nginx/devopsapp-tls/devopsapp.crt https://localhost/health
+{"status":"ok"}
