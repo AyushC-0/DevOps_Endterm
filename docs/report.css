@@ -1,0 +1,33 @@
+@page {
+    size: A4;
+    margin: 14mm 16mm 17mm;
+    @top-left { content: "DEVOPS ENDTERM"; color: #446371; font: 8pt "DejaVu Sans"; }
+    @top-right { content: "Deployment & operations"; color: #446371; font: 8pt "DejaVu Sans"; }
+    @bottom-left { content: "Ubuntu 24.04 LTS  |  WSL2"; color: #446371; font: 8pt "DejaVu Sans"; }
+    @bottom-right { content: counter(page) " / " counter(pages); color: #446371; font: 8pt "DejaVu Sans"; }
+}
+
+html { font-family: "DejaVu Sans", sans-serif; font-size: 9.8pt; color: #203039; line-height: 1.29; }
+body { margin: 0; max-width: none; padding: 0; }
+header { margin: 0 0 2mm; }
+h1, h2, h3 { color: #163e4c; line-height: 1.17; font-weight: 700; }
+h1 { font-size: 21pt; margin: 0 0 3mm; border-bottom: 1.4pt solid #2d6978; padding-bottom: 2mm; }
+header h1 { font-size: 24pt; line-height: 1.12; }
+h2 { font-size: 12pt; margin: 3.4mm 0 1.5mm; }
+h3 { font-size: 10.5pt; margin: 2.5mm 0 1mm; }
+p { margin: 0 0 1.8mm; widows: 2; orphans: 2; }
+a { color: #245a70; text-decoration: underline; }
+.author, .date { font-size: 10pt; color: #446371; }
+.page-break { break-before: page; }
+pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; line-height: 1.19; color: #172f3b; background: #f2f6f7; padding: 2mm 2.5mm; border-left: 2pt solid #5a8390; margin: 1mm 0 2.5mm; white-space: pre-wrap; overflow-wrap: break-word; break-inside: avoid; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 0.91em; overflow-wrap: break-word; }
+pre code { font-size: 1em; }
+table { border-collapse: collapse; width: 100%; margin: 2mm 0 2.7mm; font-size: 9.1pt; break-inside: avoid; }
+thead { background: #e2ebee; color: #163e4c; }
+th, td { text-align: left; vertical-align: top; padding: 1.3mm 1.8mm; border-bottom: 0.5pt solid #9fb5bd; }
+ul, ol { margin: 1mm 0 2mm; padding-left: 5.5mm; }
+li { padding-left: 1mm; margin-bottom: 1.2mm; }
+figure { margin: 2mm 0 2.5mm; text-align: center; break-inside: avoid; }
+figure img { width: 91%; max-height: 95mm; object-fit: contain; }
+figcaption { color: #446371; font-size: 8.5pt; margin-top: 1.5mm; text-align: left; }
+.small { font-size: 8.5pt; color: #446371; }

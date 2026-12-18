@@ -22,3 +22,8 @@
 - Monitoring passed healthy, WARN, CRIT, invalid-input and real app-outage cases, with a running systemd timer. Both Bash scripts passed ShellCheck.
 - Monitoring PR #1 merged. Security PR #2 initially conflicted on the same README Operations line. Combined both changes manually, committed and pushed the resolution. GitHub first returned a stale-base merge error; checking the PR's current mergeability and retrying succeeded.
 - setup.sh dry-run and two real setup executions returned 0. Existing settings and TLS certificate were preserved (fingerprint identical); SSH post-reload login, UFW policy and all services remained healthy. Separate clean VM provisioning was not performed.
+
+## Phase 3
+
+- Report Agent authored report.md and report.css, then rendered with Pandoc and WeasyPrint using the Graphviz architecture diagram.
+- The first render was eight pages. Adjusted layout and figure size and re-rendered. PDFinfo verified six A4 pages; pdftotext verified all six sections.
