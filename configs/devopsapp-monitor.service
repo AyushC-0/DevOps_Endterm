@@ -1,0 +1,17 @@
+[Unit]
+Description=Check DevOps app and host health
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=appsvc
+Group=appsvc
+ExecStart=/opt/devopsapp/app/healthcheck.sh
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/log/devopsapp/monitor.log
+UMask=0027
+SuccessExitStatus=1
