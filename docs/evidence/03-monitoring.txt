@@ -1,0 +1,111 @@
+$ shellcheck scripts/healthcheck.sh
+exit=0
+$ bash -n scripts/healthcheck.sh
+exit=0
+$ scripts/healthcheck.sh --help
+Usage: healthcheck.sh [--help]
+
+Configure through environment variables:
+  WARN_THRESHOLD    Resource warning percentage (default 80)
+  CRIT_THRESHOLD    Resource critical percentage (default 90)
+  DISK_PATH        Filesystem to check (default /opt/devopsapp)
+  CPU_INTERVAL     CPU sampling interval in seconds (default 1, range 1-10)
+  HEALTH_URL       Health endpoint (default https://localhost/health)
+  MONITOR_LOG      Log file (default /var/log/devopsapp/monitor.log)
+
+Only the default localhost URL accepts a self-signed certificate.
+Exit codes: 0 healthy, 1 warning, 2 critical, 64 invalid input/dependency,
+            74 monitor execution or logging error.
+$ sudo -u appsvc /opt/devopsapp/app/healthcheck.sh
+2026-12-18T19:11:39+05:30 [INFO] disk=2%
+2026-12-18T19:11:39+05:30 [INFO] memory=19%
+2026-12-18T19:11:40+05:30 [INFO] cpu=4%
+2026-12-18T19:11:40+05:30 [INFO] health=ok (HTTP 200, JSON status ok)
+2026-12-18T19:11:40+05:30 [INFO] overall=healthy
+exit=0
+$ sudo -u appsvc env WARN_THRESHOLD=1 CRIT_THRESHOLD=100 /opt/devopsapp/app/healthcheck.sh
+2026-12-18T19:11:41+05:30 [WARN] disk=2% (warning=1%)
+2026-12-18T19:11:41+05:30 [WARN] memory=19% (warning=1%)
+2026-12-18T19:11:41+05:30 [WARN] cpu=1% (warning=1%)
+2026-12-18T19:11:41+05:30 [INFO] health=ok (HTTP 200, JSON status ok)
+2026-12-18T19:11:41+05:30 [WARN] overall=warning
+exit=1
+$ sudo -u appsvc env WARN_THRESHOLD=1 CRIT_THRESHOLD=2 /opt/devopsapp/app/healthcheck.sh
+2026-12-18T19:11:42+05:30 [CRIT] disk=2% (critical=2%)
+2026-12-18T19:11:42+05:30 [CRIT] memory=19% (critical=2%)
+2026-12-18T19:11:42+05:30 [WARN] cpu=1% (warning=1%)
+2026-12-18T19:11:42+05:30 [INFO] health=ok (HTTP 200, JSON status ok)
+2026-12-18T19:11:42+05:30 [CRIT] overall=critical
+exit=2
+$ WARN_THRESHOLD=95 CRIT_THRESHOLD=90 scripts/healthcheck.sh
+healthcheck: thresholds must satisfy 1 <= WARN < CRIT <= 100
+exit=64
+$ sudo systemctl start devopsapp-monitor.service
+$ systemctl status devopsapp-monitor.service --no-pager
+○ devopsapp-monitor.service - Check DevOps app and host health
+     Loaded: loaded (/etc/systemd/system/devopsapp-monitor.service; static)
+     Active: inactive (dead) since Fri 2026-12-18 19:11:43 IST; 31ms ago
+TriggeredBy: ● devopsapp-monitor.timer
+    Process: 4844 ExecStart=/opt/devopsapp/app/healthcheck.sh (code=exited, status=0/SUCCESS)
+   Main PID: 4844 (code=exited, status=0/SUCCESS)
+        CPU: 214ms
+
+Dec 18 19:11:42 NEO systemd[1]: Starting devopsapp-monitor.service - Check DevOps app and host health...
+Dec 18 19:11:43 NEO healthcheck.sh[4855]: 2026-12-18T19:11:43+05:30 [INFO] disk=2%
+Dec 18 19:11:43 NEO healthcheck.sh[4859]: 2026-12-18T19:11:43+05:30 [INFO] memory=19%
+Dec 18 19:11:43 NEO healthcheck.sh[4864]: 2026-12-18T19:11:43+05:30 [INFO] cpu=1%
+Dec 18 19:11:43 NEO healthcheck.sh[4871]: 2026-12-18T19:11:43+05:30 [INFO] health=ok (HTTP 200, JSON status ok)
+Dec 18 19:11:43 NEO healthcheck.sh[4875]: 2026-12-18T19:11:43+05:30 [INFO] overall=healthy
+Dec 18 19:11:43 NEO systemd[1]: devopsapp-monitor.service: Deactivated successfully.
+Dec 18 19:11:43 NEO systemd[1]: Finished devopsapp-monitor.service - Check DevOps app and host health.
+$ systemctl list-timers --all devopsapp-monitor.timer --no-pager
+NEXT                        LEFT LAST                        PASSED UNIT                    ACTIVATES
+Fri 2026-12-18 19:12:42 IST  58s Fri 2026-12-18 19:11:38 IST 5s ago devopsapp-monitor.timer devopsapp-monitor.service
+
+1 timers listed.
+$ sudo ls -l /var/log/devopsapp/monitor.log /opt/devopsapp/app/healthcheck.sh
+-rwxr-x--- 1 root   appsvc 5192 Dec 18 19:11 /opt/devopsapp/app/healthcheck.sh
+-rw-r----- 1 appsvc appsvc 1301 Dec 18 19:11 /var/log/devopsapp/monitor.log
+$ systemctl is-active devopsapp.service
+active
+$ sudo systemctl stop devopsapp.service
+$ systemctl is-active devopsapp.service
+inactive
+$ sudo -u appsvc /opt/devopsapp/app/healthcheck.sh
+2026-12-18T19:12:21+05:30 [INFO] disk=2%
+2026-12-18T19:12:21+05:30 [INFO] memory=18%
+2026-12-18T19:12:21+05:30 [INFO] cpu=2%
+2026-12-18T19:12:21+05:30 [CRIT] health check failed (HTTP 502 or invalid JSON status)
+2026-12-18T19:12:21+05:30 [CRIT] overall=critical
+exit=2
+$ sudo systemctl start devopsapp.service
+$ curl -kfsS --retry 3 --retry-delay 1 https://localhost/health
+curl: (22) The requested URL returned error: 502
+{"status":"ok"}
+
+$ sudo -u appsvc /opt/devopsapp/app/healthcheck.sh
+2026-12-18T19:12:23+05:30 [INFO] disk=2%
+2026-12-18T19:12:23+05:30 [INFO] memory=19%
+2026-12-18T19:12:23+05:30 [INFO] cpu=2%
+2026-12-18T19:12:23+05:30 [INFO] health=ok (HTTP 200, JSON status ok)
+2026-12-18T19:12:23+05:30 [INFO] overall=healthy
+exit=0
+$ systemctl is-active devopsapp.service devopsapp-monitor.timer
+active
+active
+$ sudo tail -n 15 /var/log/devopsapp/monitor.log
+2026-12-18T19:11:43+05:30 [INFO] disk=2%
+2026-12-18T19:11:43+05:30 [INFO] memory=19%
+2026-12-18T19:11:43+05:30 [INFO] cpu=1%
+2026-12-18T19:11:43+05:30 [INFO] health=ok (HTTP 200, JSON status ok)
+2026-12-18T19:11:43+05:30 [INFO] overall=healthy
+2026-12-18T19:12:21+05:30 [INFO] disk=2%
+2026-12-18T19:12:21+05:30 [INFO] memory=18%
+2026-12-18T19:12:21+05:30 [INFO] cpu=2%
+2026-12-18T19:12:21+05:30 [CRIT] health check failed (HTTP 502 or invalid JSON status)
+2026-12-18T19:12:21+05:30 [CRIT] overall=critical
+2026-12-18T19:12:23+05:30 [INFO] disk=2%
+2026-12-18T19:12:23+05:30 [INFO] memory=19%
+2026-12-18T19:12:23+05:30 [INFO] cpu=2%
+2026-12-18T19:12:23+05:30 [INFO] health=ok (HTTP 200, JSON status ok)
+2026-12-18T19:12:23+05:30 [INFO] overall=healthy
