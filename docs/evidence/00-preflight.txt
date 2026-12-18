@@ -1,0 +1,21 @@
+Distributor ID:	Ubuntu
+Description:	Ubuntu 24.04.5 LTS
+Release:	24.04
+Codename:	noble
+atopc
+
+PID 1: systemd
+running
+Passwordless sudo check passed
+WSL networking mode: nat
+/usr/bin/git
+/usr/bin/gh
+/usr/bin/curl
+/usr/bin/python3
+nginx: missing
+ufw: missing
+/usr/sbin/sshd
+shellcheck: missing
+pandoc: missing
+HTTP/2 200 
+{"nameWithOwner":"AyushC-0/DevOps_Endterm","url":"https://github.com/AyushC-0/DevOps_Endterm","visibility":"PUBLIC"}
