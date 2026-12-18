@@ -1,0 +1,201 @@
+$ date -Is
+2026-12-18T19:20:32+05:30
+$ sudo systemctl restart devopsapp.service
+curl: (22) The requested URL returned error: 502
+{"status":"ok"}
+
+$ sudo systemctl restart nginx.service
+$ curl -i http://localhost/
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   178  100   178    0     0  63142      0 --:--:-- --:--:-- --:--:-- 89000
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.24.0 (Ubuntu)
+Date: Fri, 18 Dec 2026 13:50:34 GMT
+Content-Type: text/html
+Content-Length: 178
+Connection: keep-alive
+Location: https://localhost/
+
+<html>
+<head><title>301 Moved Permanently</title></head>
+<body>
+<center><h1>301 Moved Permanently</h1></center>
+<hr><center>nginx/1.24.0 (Ubuntu)</center>
+</body>
+</html>
+$ sudo curl -i --cacert /etc/nginx/devopsapp-tls/devopsapp.crt https://localhost/health
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100    16  100    16    0     0    880      0 --:--:-- --:--:-- --:--:--   888
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Fri, 18 Dec 2026 13:50:34 GMT
+Content-Type: application/json
+Content-Length: 16
+Connection: keep-alive
+
+{"status":"ok"}
+$ sudo curl --cacert /etc/nginx/devopsapp-tls/devopsapp.crt https://localhost/
+{"environment":"production","hostname":"NEO","version":"1.0"}
+
+$ systemctl is-enabled devopsapp nginx ssh devopsapp-monitor.timer
+enabled
+enabled
+enabled
+enabled
+$ systemctl is-active devopsapp nginx ssh devopsapp-monitor.timer
+active
+active
+active
+active
+$ sudo nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+$ sudo ufw status verbose
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                  
+80/tcp                     ALLOW IN    Anywhere                  
+443/tcp                    ALLOW IN    Anywhere                  
+22/tcp (v6)                ALLOW IN    Anywhere (v6)             
+80/tcp (v6)                ALLOW IN    Anywhere (v6)             
+443/tcp (v6)               ALLOW IN    Anywhere (v6)             
+
+$ sudo sshd -t
+sshd syntax check exit: 0
+$ sudo sshd -T | grep -Ei "passwordauthentication|permitrootlogin|pubkeyauthentication|kbdinteractiveauthentication|authenticationmethods"
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+authenticationmethods publickey
+$ sudo ss -ltnp "( sport = :22 or sport = :80 or sport = :443 or sport = :8000 )"
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                         
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=7578,fd=7),("nginx",pid=7577,fd=7),("nginx",pid=7576,fd=7),("nginx",pid=7575,fd=7),("nginx",pid=7573,fd=7),("nginx",pid=7572,fd=7),("nginx",pid=7571,fd=7),("nginx",pid=7570,fd=7),("nginx",pid=7569,fd=7),("nginx",pid=7568,fd=7),("nginx",pid=7567,fd=7),("nginx",pid=7566,fd=7),("nginx",pid=7565,fd=7))
+LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=3911,fd=3),("systemd",pid=1,fd=181))                                                                                                                                                                                                                                                                        
+LISTEN 0      511          0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=7578,fd=9),("nginx",pid=7577,fd=9),("nginx",pid=7576,fd=9),("nginx",pid=7575,fd=9),("nginx",pid=7573,fd=9),("nginx",pid=7572,fd=9),("nginx",pid=7571,fd=9),("nginx",pid=7570,fd=9),("nginx",pid=7569,fd=9),("nginx",pid=7568,fd=9),("nginx",pid=7567,fd=9),("nginx",pid=7566,fd=9),("nginx",pid=7565,fd=9))
+LISTEN 0      2048       127.0.0.1:8000      0.0.0.0:*    users:(("gunicorn",pid=7555,fd=5),("gunicorn",pid=7554,fd=5),("gunicorn",pid=7550,fd=5))                                                                                                                                                                                                                                       
+LISTEN 0      511             [::]:80           [::]:*    users:(("nginx",pid=7578,fd=8),("nginx",pid=7577,fd=8),("nginx",pid=7576,fd=8),("nginx",pid=7575,fd=8),("nginx",pid=7573,fd=8),("nginx",pid=7572,fd=8),("nginx",pid=7571,fd=8),("nginx",pid=7570,fd=8),("nginx",pid=7569,fd=8),("nginx",pid=7568,fd=8),("nginx",pid=7567,fd=8),("nginx",pid=7566,fd=8),("nginx",pid=7565,fd=8))
+LISTEN 0      4096            [::]:22           [::]:*    users:(("sshd",pid=3911,fd=4),("systemd",pid=1,fd=182))                                                                                                                                                                                                                                                                        
+LISTEN 0      511             [::]:443          [::]:*    users:(("nginx",pid=7578,fd=10),("nginx",pid=7577,fd=10),("nginx",pid=7576,fd=10),("nginx",pid=7575,fd=10),("nginx",pid=7573,fd=10),("nginx",pid=7572,fd=10),("nginx",pid=7571,fd=10),("nginx",pid=7570,fd=10),("nginx",pid=7569,fd=10),("nginx",pid=7568,fd=10),("nginx",pid=7567,fd=10),("nginx",pid=7566,fd=10),("nginx",pid=7565,fd=10))
+$ sudo iptables -C OUTPUT [temporary fault rule arguments]
+Temporary fault rule absent
+$ sudo systemctl start devopsapp-monitor.service
+$ systemctl show devopsapp-monitor.service -p Result -p ExecMainStatus -p User
+Result=success
+ExecMainStatus=0
+User=appsvc
+$ systemctl list-timers --all devopsapp-monitor.timer
+NEXT                        LEFT LAST                         PASSED UNIT                    ACTIVATES
+Fri 2026-12-18 19:21:34 IST  58s Fri 2026-12-18 19:19:49 IST 46s ago devopsapp-monitor.timer devopsapp-monitor.service
+
+1 timers listed.
+$ sudo tail -n 5 /var/log/devopsapp/monitor.log
+2026-12-18T19:20:35+05:30 [INFO] disk=2%
+2026-12-18T19:20:35+05:30 [INFO] memory=19%
+2026-12-18T19:20:35+05:30 [INFO] cpu=2%
+2026-12-18T19:20:36+05:30 [INFO] health=ok (HTTP 200, JSON status ok)
+2026-12-18T19:20:36+05:30 [INFO] overall=healthy
+$ shellcheck scripts/setup.sh scripts/healthcheck.sh
+ShellCheck exit: 0
+$ bash -n scripts/setup.sh && bash -n scripts/healthcheck.sh
+Bash syntax check exit: 0
+$ sudo scripts/setup.sh --dry-run --ssh-user atopc --ssh-key /home/atopc/.ssh/id_ed25519
+[2026-12-18T19:20:37+05:30] Prerequisite checks passed. No changes made.
+[2026-12-18T19:20:37+05:30] Would install packages, deploy application and nginx TLS, verify SSH key login, configure UFW, and enable the monitor timer.
+[2026-12-18T19:20:37+05:30] Actual package, service, SSH and firewall validation occurs during a real setup.
+Dry-run exit: 0
+$ sudo scripts/setup.sh --ssh-user atopc --ssh-key /home/atopc/.ssh/id_ed25519
+[2026-12-18T19:20:37+05:30] Installing missing Ubuntu packages.
+[2026-12-18T19:20:37+05:30] Creating least-privilege application account and directories.
+[2026-12-18T19:20:37+05:30] Installing application and dependencies.
+Requirement already satisfied: Flask==3.1.2 in /opt/devopsapp/venv/lib/python3.12/site-packages (from -r /opt/devopsapp/app/requirements.txt (line 1)) (3.1.2)
+Requirement already satisfied: gunicorn==23.0.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from -r /opt/devopsapp/app/requirements.txt (line 2)) (23.0.0)
+Requirement already satisfied: blinker>=1.9.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (1.9.0)
+Requirement already satisfied: click>=8.1.3 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (8.5.1)
+Requirement already satisfied: itsdangerous>=2.2.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (2.2.0)
+Requirement already satisfied: jinja2>=3.1.2 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (3.1.6)
+Requirement already satisfied: markupsafe>=2.1.1 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (3.0.4)
+Requirement already satisfied: werkzeug>=3.1.0 in /opt/devopsapp/venv/lib/python3.12/site-packages (from Flask==3.1.2->-r /opt/devopsapp/app/requirements.txt (line 1)) (3.1.9)
+Requirement already satisfied: packaging in /opt/devopsapp/venv/lib/python3.12/site-packages (from gunicorn==23.0.0->-r /opt/devopsapp/app/requirements.txt (line 2)) (26.4)
+[2026-12-18T19:20:39+05:30] Keeping existing /etc/devopsapp/app.conf
+[2026-12-18T19:20:39+05:30] Keeping existing /etc/devopsapp/app.env (upstream must match nginx).
+[2026-12-18T19:20:40+05:30] Configuring nginx and the local self-signed certificate.
+[2026-12-18T19:20:40+05:30] Keeping existing certificate and key.
+Certificate will not expire
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable nginx
+[2026-12-18T19:20:42+05:30] Checking nginx HTTPS health through the actual upstream.
+{"status":"ok"}
+
+[2026-12-18T19:20:42+05:30] Starting OpenSSH and testing a separate public-key connection.
+Synchronizing state of ssh.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable ssh
+[2026-12-18T19:20:44+05:30] Separate localhost public-key login succeeded.
+[2026-12-18T19:20:45+05:30] Validated SSH hardening and successful post-reload login.
+[2026-12-18T19:20:45+05:30] Configuring UFW for SSH, HTTP and HTTPS.
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                  
+80/tcp                     ALLOW IN    Anywhere                  
+443/tcp                    ALLOW IN    Anywhere                  
+22/tcp (v6)                ALLOW IN    Anywhere (v6)             
+80/tcp (v6)                ALLOW IN    Anywhere (v6)             
+443/tcp (v6)               ALLOW IN    Anywhere (v6)             
+[2026-12-18T19:20:46+05:30] Installing monitor script, persistent log and timer.
+[2026-12-18T19:20:47+05:30] Setup complete. Verify via curl --cacert /etc/nginx/devopsapp-tls/devopsapp.crt https://localhost/health
+Independent setup repeat exit: 0
+$ sudo curl --cacert /etc/nginx/devopsapp-tls/devopsapp.crt https://localhost/health
+{"status":"ok"}
+
+$ systemctl is-active devopsapp nginx ssh devopsapp-monitor.timer
+active
+active
+active
+active
+$ git rev-list --count HEAD
+21
+$ gh pr list --state merged --json number,state,url
+[{"number":2,"state":"MERGED","url":"https://github.com/AyushC-0/DevOps_Endterm/pull/2"},{"number":1,"state":"MERGED","url":"https://github.com/AyushC-0/DevOps_Endterm/pull/1"}]
+$ git tag --list v1.0
+$ pdfinfo docs/report.pdf
+Title:           DevOps Endterm
+Author:          AyushC-0
+Creator:         pandoc
+Producer:        WeasyPrint 61.1
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           6
+Encrypted:       no
+Page size:       595.276 x 841.89 pts (A4)
+Page rot:        0
+File size:       51715 bytes
+Optimized:       no
+PDF version:     1.7
+$ git ls-files | grep -E "^docs/report\.(pdf|md|css)$"
+docs/report.css
+docs/report.md
+docs/report.pdf
+$ tracked-file secret markers scan (file paths only if matched)
+No tracked private-key headers or GitHub token patterns found
+$ git status --short --branch
+## main...origin/main
+?? docs/evidence/08-qa.txt
