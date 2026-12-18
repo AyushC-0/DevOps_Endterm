@@ -1,0 +1,136 @@
+$ systemctl status devopsapp.service nginx --no-pager
+● devopsapp.service - DevOps Endterm Flask application
+     Loaded: loaded (/etc/systemd/system/devopsapp.service; enabled; preset: enabled)
+     Active: active (running) since Fri 2026-12-18 19:04:06 IST; 2s ago
+   Main PID: 3544 (gunicorn)
+      Tasks: 3 (limit: 6699)
+     Memory: 41.9M (peak: 41.9M)
+        CPU: 721ms
+     CGroup: /system.slice/devopsapp.service
+             ├─3544 /opt/devopsapp/venv/bin/python3 /opt/devopsapp/venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 2 --access-logfile - --error-logfile - app:app
+             ├─3549 /opt/devopsapp/venv/bin/python3 /opt/devopsapp/venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 2 --access-logfile - --error-logfile - app:app
+             └─3550 /opt/devopsapp/venv/bin/python3 /opt/devopsapp/venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 2 --access-logfile - --error-logfile - app:app
+
+Dec 18 19:04:06 NEO systemd[1]: Started devopsapp.service - DevOps Endterm Flask application.
+Dec 18 19:04:06 NEO gunicorn[3544]: [2026-12-18 19:04:06 +0530] [3544] [INFO] Starting gunicorn 23.0.0
+Dec 18 19:04:06 NEO gunicorn[3544]: [2026-12-18 19:04:06 +0530] [3544] [INFO] Listening at: http://127.0.0.1:8000 (3544)
+Dec 18 19:04:06 NEO gunicorn[3544]: [2026-12-18 19:04:06 +0530] [3544] [INFO] Using worker: sync
+Dec 18 19:04:06 NEO gunicorn[3549]: [2026-12-18 19:04:06 +0530] [3549] [INFO] Booting worker with pid: 3549
+Dec 18 19:04:07 NEO gunicorn[3550]: [2026-12-18 19:04:07 +0530] [3550] [INFO] Booting worker with pid: 3550
+Dec 18 19:04:09 NEO gunicorn[3550]: 127.0.0.1 - - [18/Dec/2026:19:04:09 +0530] "GET /health HTTP/1.0" 200 16 "-" "curl/8.5.0"
+
+● nginx.service - A high performance web server and a reverse proxy server
+     Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)
+     Active: active (running) since Fri 2026-12-18 19:03:06 IST; 1min 2s ago
+       Docs: man:nginx(8)
+    Process: 3692 ExecReload=/usr/sbin/nginx -g daemon on; master_process on; -s reload (code=exited, status=0/SUCCESS)
+   Main PID: 2981 (nginx)
+      Tasks: 25 (limit: 6699)
+     Memory: 19.5M (peak: 20.6M)
+        CPU: 359ms
+     CGroup: /system.slice/nginx.service
+             ├─2981 "nginx: master process /usr/sbin/nginx -g daemon on; master_process on;"
+             ├─2983 "nginx: worker process"
+             ├─2984 "nginx: worker process"
+             ├─2986 "nginx: worker process"
+             ├─2987 "nginx: worker process"
+             ├─2988 "nginx: worker process"
+             ├─2989 "nginx: worker process"
+             ├─2990 "nginx: worker process"
+             ├─2991 "nginx: worker process"
+             ├─2992 "nginx: worker process"
+             ├─2993 "nginx: worker process"
+             ├─2994 "nginx: worker process"
+             ├─2995 "nginx: worker process"
+             ├─3695 "nginx: worker process"
+             ├─3696 "nginx: worker process"
+             ├─3697 "nginx: worker process"
+             ├─3698 "nginx: worker process"
+             ├─3699 "nginx: worker process"
+             ├─3700 "nginx: worker process"
+             ├─3701 "nginx: worker process"
+             ├─3702 "nginx: worker process"
+             ├─3703 "nginx: worker process"
+             ├─3704 "nginx: worker process"
+             ├─3705 "nginx: worker process"
+             └─3706 "nginx: worker process"
+
+Dec 18 19:03:06 NEO systemd[1]: Starting nginx.service - A high performance web server and a reverse proxy server...
+Dec 18 19:03:06 NEO systemd[1]: Started nginx.service - A high performance web server and a reverse proxy server.
+Dec 18 19:04:09 NEO systemd[1]: Reloading nginx.service - A high performance web server and a reverse proxy server...
+Dec 18 19:04:09 NEO nginx[3692]: 2026/12/18 19:04:09 [notice] 3692#3692: signal process started
+Dec 18 19:04:09 NEO systemd[1]: Reloaded nginx.service - A high performance web server and a reverse proxy server.
+$ curl -i http://localhost/
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100   178  100   178    0     0  98669      0 --:--:-- --:--:-- --:--:--  173k
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.24.0 (Ubuntu)
+Date: Fri, 18 Dec 2026 13:34:09 GMT
+Content-Type: text/html
+Content-Length: 178
+Connection: keep-alive
+Location: https://localhost/
+
+<html>
+<head><title>301 Moved Permanently</title></head>
+<body>
+<center><h1>301 Moved Permanently</h1></center>
+<hr><center>nginx/1.24.0 (Ubuntu)</center>
+</body>
+</html>
+$ curl -ki https://localhost/health
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100    16  100    16    0     0   1018      0 --:--:-- --:--:-- --:--:--  1066
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Fri, 18 Dec 2026 13:34:09 GMT
+Content-Type: application/json
+Content-Length: 16
+Connection: keep-alive
+
+{"status":"ok"}
+$ curl -ksS https://localhost/
+{"environment":"production","hostname":"NEO","version":"1.0"}
+$ sudo ss -tlnp
+State  Recv-Q Send-Q  Local Address:Port  Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                                      
+LISTEN 0      64          127.0.0.1:5345       0.0.0.0:*    users:(("lttng-sessiond",pid=215,fd=59))                                                                                                                                                                                                                                                                                                    
+LISTEN 0      4096       127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=197,fd=17))                                                                                                                                                                                                                                                                                                   
+LISTEN 0      4096    127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=197,fd=15))                                                                                                                                                                                                                                                                                                   
+LISTEN 0      511           0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=3706,fd=5),("nginx",pid=3705,fd=5),("nginx",pid=3704,fd=5),("nginx",pid=3703,fd=5),("nginx",pid=3702,fd=5),("nginx",pid=3701,fd=5),("nginx",pid=3700,fd=5),("nginx",pid=3699,fd=5),("nginx",pid=3698,fd=5),("nginx",pid=3697,fd=5),("nginx",pid=3696,fd=5),("nginx",pid=3695,fd=5),("nginx",pid=2981,fd=5))             
+LISTEN 0      4096          0.0.0.0:22         0.0.0.0:*    users:(("systemd",pid=1,fd=174))                                                                                                                                                                                                                                                                                                            
+LISTEN 0      511           0.0.0.0:443        0.0.0.0:*    users:(("nginx",pid=3706,fd=35),("nginx",pid=3705,fd=35),("nginx",pid=3704,fd=35),("nginx",pid=3703,fd=35),("nginx",pid=3702,fd=35),("nginx",pid=3701,fd=35),("nginx",pid=3700,fd=35),("nginx",pid=3699,fd=35),("nginx",pid=3698,fd=35),("nginx",pid=3697,fd=35),("nginx",pid=3696,fd=35),("nginx",pid=3695,fd=35),("nginx",pid=2981,fd=35))
+LISTEN 0      2048        127.0.0.1:8000       0.0.0.0:*    users:(("gunicorn",pid=3550,fd=5),("gunicorn",pid=3549,fd=5),("gunicorn",pid=3544,fd=5))                                                                                                                                                                                                                                                    
+LISTEN 0      128         127.0.0.1:39249      0.0.0.0:*    users:(("codex",pid=659,fd=39))                                                                                                                                                                                                                                                                                                             
+LISTEN 0      1000   10.255.255.254:53         0.0.0.0:*                                                                                                                                                                                                                                                                                                                                                
+LISTEN 0      511              [::]:80            [::]:*    users:(("nginx",pid=3706,fd=6),("nginx",pid=3705,fd=6),("nginx",pid=3704,fd=6),("nginx",pid=3703,fd=6),("nginx",pid=3702,fd=6),("nginx",pid=3701,fd=6),("nginx",pid=3700,fd=6),("nginx",pid=3699,fd=6),("nginx",pid=3698,fd=6),("nginx",pid=3697,fd=6),("nginx",pid=3696,fd=6),("nginx",pid=3695,fd=6),("nginx",pid=2981,fd=6))             
+LISTEN 0      4096             [::]:22            [::]:*    users:(("systemd",pid=1,fd=175))                                                                                                                                                                                                                                                                                                            
+LISTEN 0      511              [::]:443           [::]:*    users:(("nginx",pid=3706,fd=36),("nginx",pid=3705,fd=36),("nginx",pid=3704,fd=36),("nginx",pid=3703,fd=36),("nginx",pid=3702,fd=36),("nginx",pid=3701,fd=36),("nginx",pid=3700,fd=36),("nginx",pid=3699,fd=36),("nginx",pid=3698,fd=36),("nginx",pid=3697,fd=36),("nginx",pid=3696,fd=36),("nginx",pid=3695,fd=36),("nginx",pid=2981,fd=36))
+$ getent passwd appsvc
+appsvc:x:999:989::/opt/devopsapp:/usr/sbin/nologin
+$ sudo ls -ld /opt/devopsapp /opt/devopsapp/{app,venv} /etc/devopsapp /var/log/devopsapp /etc/nginx/devopsapp-tls
+drwxr-x--- 2 root   appsvc 4096 Dec 18 19:04 /etc/devopsapp
+drwx------ 2 root   root   4096 Dec 18 19:04 /etc/nginx/devopsapp-tls
+drwxr-x--- 4 root   appsvc 4096 Dec 18 19:03 /opt/devopsapp
+drwxr-x--- 2 root   appsvc 4096 Dec 18 19:03 /opt/devopsapp/app
+drwxr-x--- 5 appsvc appsvc 4096 Dec 18 19:03 /opt/devopsapp/venv
+drwxr-x--- 2 root   appsvc 4096 Dec 18 19:03 /var/log/devopsapp
+$ sudo ls -l /opt/devopsapp/app /etc/devopsapp /etc/nginx/devopsapp-tls
+/etc/devopsapp:
+total 8
+-rw-r----- 1 root appsvc 45 Dec 18 19:04 app.conf
+-rw-r----- 1 root appsvc 87 Dec 18 19:04 app.env
+
+/etc/nginx/devopsapp-tls:
+total 8
+-rw-r--r-- 1 root root 1176 Dec 18 19:04 devopsapp.crt
+-rw------- 1 root root 1704 Dec 18 19:04 devopsapp.key
+
+/opt/devopsapp/app:
+total 8
+-rw-r----- 1 root appsvc 635 Dec 18 19:03 app.py
+-rw-r----- 1 root appsvc  30 Dec 18 19:03 requirements.txt
+$ sudo nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
