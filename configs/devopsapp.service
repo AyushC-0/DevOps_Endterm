@@ -1,0 +1,22 @@
+[Unit]
+Description=DevOps Endterm Flask application
+After=network.target
+
+[Service]
+Type=simple
+User=appsvc
+Group=appsvc
+WorkingDirectory=/opt/devopsapp/app
+EnvironmentFile=/etc/devopsapp/app.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/devopsapp/venv/bin/gunicorn --bind ${APP_HOST}:${APP_PORT} --workers ${GUNICORN_WORKERS} --access-logfile - --error-logfile - app:app
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
