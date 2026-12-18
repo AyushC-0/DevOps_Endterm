@@ -1,0 +1,43 @@
+$ sudo iptables -I OUTPUT 1 -p tcp -d 127.0.0.1 --dport 443 -m comment --comment devopsapp-demo-reject -j REJECT --reject-with tcp-reset
+$ curl -4ksS --max-time 3 https://localhost/health
+curl: (7) Failed to connect to localhost port 443 after 2 ms: Couldn't connect to server
+curl exit=7
+$ systemctl is-active nginx devopsapp
+active
+active
+$ sudo ss -ltn "( sport = :443 or sport = :8000 )"
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      511          0.0.0.0:443       0.0.0.0:*          
+LISTEN 0      2048       127.0.0.1:8000      0.0.0.0:*          
+LISTEN 0      511             [::]:443          [::]:*          
+$ curl -sS --max-time 3 http://127.0.0.1:8000/health
+{"status":"ok"}
+$ sudo iptables -L OUTPUT -n -v --line-numbers | grep devopsapp-demo-reject
+1        1    60 REJECT     6    --  *      *       0.0.0.0/0            127.0.0.1            tcp dpt:443 /* devopsapp-demo-reject */ reject-with tcp-reset
+$ sudo iptables -D OUTPUT -p tcp -d 127.0.0.1 --dport 443 -m comment --comment devopsapp-demo-reject -j REJECT --reject-with tcp-reset
+$ curl -4fki --max-time 5 https://localhost/health
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100    16  100    16    0     0   1492      0 --:--:-- --:--:-- --:--:--  1600
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Fri, 18 Dec 2026 13:41:58 GMT
+Content-Type: application/json
+Content-Length: 16
+Connection: keep-alive
+
+{"status":"ok"}
+$ sudo iptables -C OUTPUT (temporary rule)
+Temporary rule no longer present
+$ sudo ufw status
+Status: active
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW       Anywhere                  
+80/tcp                     ALLOW       Anywhere                  
+443/tcp                    ALLOW       Anywhere                  
+22/tcp (v6)                ALLOW       Anywhere (v6)             
+80/tcp (v6)                ALLOW       Anywhere (v6)             
+443/tcp (v6)               ALLOW       Anywhere (v6)             
+
