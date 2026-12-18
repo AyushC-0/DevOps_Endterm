@@ -1,0 +1,97 @@
+$ sudo systemctl enable --now ssh.service
+Synchronizing state of ssh.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable ssh
+Created symlink /etc/systemd/system/sshd.service → /usr/lib/systemd/system/ssh.service.
+Created symlink /etc/systemd/system/multi-user.target.wants/ssh.service → /usr/lib/systemd/system/ssh.service.
+active
+$ sudo sshd -T | grep authentication settings
+port 22
+permitrootlogin without-password
+pubkeyauthentication yes
+passwordauthentication yes
+kbdinteractiveauthentication no
+authorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2
+authenticationmethods any
+$ sudo ufw status verbose
+Status: inactive
+iptables v1.8.10 (nf_tables)
+/usr/sbin/iptables-legacy
+Existing Ed25519 public key found
+No authorized_keys file
+Existing public key added to authorized_keys; no key material displayed
+$ ssh (BatchMode, strict host verification, publickey only) localhost whoami
+atopc
+$ sudo install -m 0644 configs/sshd-hardening.conf /etc/ssh/sshd_config.d/00-devopsapp-hardening.conf
+$ sudo sshd -t
+Configuration validation passed
+$ sudo systemctl reload ssh.service
+$ ssh (BatchMode, strict host verification, publickey only) localhost whoami
+atopc
+$ sudo sshd -T | grep authentication settings
+port 22
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+authenticationmethods publickey
+$ sudo cp -a /etc/ufw /etc/ufw.bak.TIMESTAMP; sudo cp -a /etc/default/ufw /etc/default/ufw.bak.TIMESTAMP
+$ sudo ufw default deny incoming
+Default incoming policy changed to 'deny'
+(be sure to update your rules accordingly)
+$ sudo ufw default allow outgoing
+Default outgoing policy changed to 'allow'
+(be sure to update your rules accordingly)
+$ sudo ufw allow 22/tcp
+Rules updated
+Rules updated (v6)
+$ sudo ufw allow 80/tcp
+Rules updated
+Rules updated (v6)
+$ sudo ufw allow 443/tcp
+Rules updated
+Rules updated (v6)
+$ sudo ufw --force enable
+Firewall is active and enabled on system startup
+$ sudo ufw status verbose
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                  
+80/tcp                     ALLOW IN    Anywhere                  
+443/tcp                    ALLOW IN    Anywhere                  
+22/tcp (v6)                ALLOW IN    Anywhere (v6)             
+80/tcp (v6)                ALLOW IN    Anywhere (v6)             
+443/tcp (v6)               ALLOW IN    Anywhere (v6)             
+
+$ ssh (BatchMode, strict host verification, publickey only) localhost whoami
+atopc
+$ curl -ksS --max-time 5 https://localhost/health
+{"status":"ok"}
+$ sudo ss -ltnp "( sport = :22 or sport = :80 or sport = :443 or sport = :8000 )"
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                                                                                                                                                                                                                                                                                                                      
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=3706,fd=5),("nginx",pid=3705,fd=5),("nginx",pid=3704,fd=5),("nginx",pid=3703,fd=5),("nginx",pid=3702,fd=5),("nginx",pid=3701,fd=5),("nginx",pid=3700,fd=5),("nginx",pid=3699,fd=5),("nginx",pid=3698,fd=5),("nginx",pid=3697,fd=5),("nginx",pid=3696,fd=5),("nginx",pid=3695,fd=5),("nginx",pid=2981,fd=5))             
+LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=3911,fd=3),("systemd",pid=1,fd=165))                                                                                                                                                                                                                                                                                     
+LISTEN 0      511          0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=3706,fd=35),("nginx",pid=3705,fd=35),("nginx",pid=3704,fd=35),("nginx",pid=3703,fd=35),("nginx",pid=3702,fd=35),("nginx",pid=3701,fd=35),("nginx",pid=3700,fd=35),("nginx",pid=3699,fd=35),("nginx",pid=3698,fd=35),("nginx",pid=3697,fd=35),("nginx",pid=3696,fd=35),("nginx",pid=3695,fd=35),("nginx",pid=2981,fd=35))
+LISTEN 0      2048       127.0.0.1:8000      0.0.0.0:*    users:(("gunicorn",pid=3550,fd=5),("gunicorn",pid=3549,fd=5),("gunicorn",pid=3544,fd=5))                                                                                                                                                                                                                                                    
+LISTEN 0      511             [::]:80           [::]:*    users:(("nginx",pid=3706,fd=6),("nginx",pid=3705,fd=6),("nginx",pid=3704,fd=6),("nginx",pid=3703,fd=6),("nginx",pid=3702,fd=6),("nginx",pid=3701,fd=6),("nginx",pid=3700,fd=6),("nginx",pid=3699,fd=6),("nginx",pid=3698,fd=6),("nginx",pid=3697,fd=6),("nginx",pid=3696,fd=6),("nginx",pid=3695,fd=6),("nginx",pid=2981,fd=6))             
+LISTEN 0      4096            [::]:22           [::]:*    users:(("sshd",pid=3911,fd=4),("systemd",pid=1,fd=166))                                                                                                                                                                                                                                                                                     
+LISTEN 0      511             [::]:443          [::]:*    users:(("nginx",pid=3706,fd=36),("nginx",pid=3705,fd=36),("nginx",pid=3704,fd=36),("nginx",pid=3703,fd=36),("nginx",pid=3702,fd=36),("nginx",pid=3701,fd=36),("nginx",pid=3700,fd=36),("nginx",pid=3699,fd=36),("nginx",pid=3698,fd=36),("nginx",pid=3697,fd=36),("nginx",pid=3696,fd=36),("nginx",pid=3695,fd=36),("nginx",pid=2981,fd=36))
+$ ping -c 2 -W 3 localhost
+PING localhost (127.0.0.1) 56(84) bytes of data.
+64 bytes from localhost (127.0.0.1): icmp_seq=1 ttl=64 time=0.935 ms
+64 bytes from localhost (127.0.0.1): icmp_seq=2 ttl=64 time=0.092 ms
+
+--- localhost ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1004ms
+rtt min/avg/max/mdev = 0.092/0.513/0.935/0.421 ms
+$ dig +noall +answer localhost
+localhost.		1200	IN	A	127.0.0.1
+$ dig +noall +answer example.com
+example.com.		300	IN	A	104.20.23.154
+example.com.		300	IN	A	172.66.147.243
+$ sudo iptables -V
+iptables v1.8.10 (nf_tables)

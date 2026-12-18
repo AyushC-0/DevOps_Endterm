@@ -10,6 +10,6 @@ Client → nginx (80 → 443) → Gunicorn (127.0.0.1:8000) → Flask
 
 ## Operations
 
-Operational procedures will be documented as implementation progresses.
+Use key-only SSH for administration and maintain the restricted UFW inbound policy.
 
 See [the deployment plan](docs/PLAN.md) and [work log](docs/WORKLOG.md).
