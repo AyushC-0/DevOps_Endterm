@@ -36,3 +36,9 @@
 - Completed the requirement and grading cross-reference in CHECKLIST.md. See evidence/08-qa.txt for independent command outputs.
 
 - Published annotated tag v1.0 and GitHub Release with report.pdf. Verified the remote tag, non-draft release and PDF asset; the public download's SHA-256 matched the local PDF. The release evidence is recorded on main after the tagged QA snapshot.
+
+## Report revision for submission
+
+- Simplified the report's typography and prose, retaining the architecture, real command outputs, network explanation, troubleshooting and Git workflow.
+- Captured five actual XTerm screenshots in an isolated X11 display on the WSL host. The deployment, security, monitoring and Git commands were run again for the captures; the fault screenshot displays selected original recorded transcripts without repeating the outages.
+- Generated the revised six-page PDF and checked all pages visually, plus its five embedded raster screenshot images using pdfimages. See evidence/10-report-revision.txt. The original v1.0 release PDF remains the tagged snapshot; the revised report and its sources are on main.

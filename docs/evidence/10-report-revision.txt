@@ -1,0 +1,36 @@
+Revised report verification (screenshots captured from the real WSL terminal).
+$ pdfinfo docs/report.pdf
+Title:           DevOps Endterm Project
+Author:          AyushC-0
+Creator:         pandoc
+Producer:        WeasyPrint 61.1
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           6
+Encrypted:       no
+Page size:       595.276 x 841.89 pts (A4)
+Page rot:        0
+File size:       495587 bytes
+Optimized:       no
+PDF version:     1.7
+$ pdfimages -list docs/report.pdf
+page   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio
+--------------------------------------------------------------------------------------------
+   2     0 image    1300   580  rgb     3   8  image  yes       95  0   188   188 63.6K 2.9%
+   3     1 image    1300   676  rgb     3   8  image  yes       96  0   188   188 80.8K 3.1%
+   4     2 image    1300   628  rgb     3   8  image  yes       97  0   188   188 99.5K 4.2%
+   5     3 image    1300   604  rgb     3   8  image  yes       98  0   188   188 95.7K 4.2%
+   6     4 image    1300   676  rgb     3   8  image  yes       99  0   188   188  102K 4.0%
+$ sha256sum docs/screenshots/*.png
+0132ab35d8566bde5dfe009448d677b4b7d8c32b7a93418bb9aefd3d5a0a8d6e  docs/screenshots/deployment.png
+97bd694220eb6142a71a5700ff06fb8fe2a21774a48ea3f4f99603715bd5d729  docs/screenshots/git-workflow.png
+6162bdb7167f349739056b96caecc0ba7482ebc835a52ec2263f5add719d0bc6  docs/screenshots/monitoring.png
+afd748323ca95811ca22889dbeff4cd50090365e4a57c6f0c76680fc5c1b98ec  docs/screenshots/security.png
+4ffb289d5c25d2aac2478382941f09d53503e78c4513f3e4705ee42194dbda98  docs/screenshots/troubleshooting.png
+$ sha256sum docs/report.pdf
+44d5dc28c61a9827bbde9308f33e6ff7b069c437244f42e02d812bf3324d27a0  docs/report.pdf

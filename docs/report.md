@@ -1,29 +1,29 @@
 ---
-title: "DevOps Endterm"
+title: "DevOps Endterm Project"
 author: "AyushC-0"
 date: "18 December 2026"
 ---
 
-<!-- Rebuild from the repository's docs directory:
+<!-- Generate this report from the docs directory:
      pandoc report.md --standalone --css=report.css --metadata lang=en -t html5 |
        weasyprint --base-url . - report.pdf
-     pdfinfo report.pdf
 -->
 
-**Server deployment, networking, security, monitoring and automation**
+Repository: [github.com/AyushC-0/DevOps_Endterm](https://github.com/AyushC-0/DevOps_Endterm)
 
-Repository: [AyushC-0/DevOps_Endterm](https://github.com/AyushC-0/DevOps_Endterm)  
-System under test: Ubuntu 24.04.5 LTS, WSL2, NAT networking, systemd
+## 1. Introduction
 
-## Objective and architecture
+The aim of this project was to deploy a small web app on a Linux server and manage it in the way a DevOps engineer would. Along with running the application, the work involved setting up a reverse proxy, securing the server, monitoring its health and documenting the setup so another person could reproduce it.
 
-Deploy a minimal Flask application under an unprivileged service account, expose it through nginx with HTTPS, secure administration and network ingress, monitor resource utilization and endpoint health, and record a reproducible workflow in Git. All output excerpts in this report came from the live WSL host. Full transcripts are available in `docs/evidence/`.
+The server ran Ubuntu 24.04.5 LTS inside WSL2 with systemd enabled and NAT networking. The application was built using Python Flask and Gunicorn. Flask has two endpoints: `/` returns the hostname, version and environment, while `/health` returns a JSON health response.
 
-![Figure 1. Deployment architecture. nginx terminates TLS and connects to the loopback-only Gunicorn listener. systemd manages the application and timer.](architecture.svg)
+### Architecture
 
-## Host preparation
+![Architecture of the deployed application.](architecture.svg){.architecture}
 
-Preflight confirmed the Ubuntu release, systemd and the WSL networking mode. nginx, UFW and other missing dependencies were installed with Ubuntu packages. Flask and Gunicorn were installed in an application-specific Python virtual environment.
+nginx listens on ports 80 and 443. HTTP requests are redirected to HTTPS, and nginx forwards the request to Gunicorn on the local address `127.0.0.1:8000`. Gunicorn runs Flask as the dedicated service user, `appsvc`. The monitoring service regularly checks the app and system resources.
+
+The initial server checks confirmed the following actual output:
 
 ```text
 Description:    Ubuntu 24.04.5 LTS
@@ -33,24 +33,19 @@ Passwordless sudo check passed
 WSL networking mode: nat
 ```
 
-Source: `docs/evidence/00-preflight.txt` (selected preflight lines).
-
-The app exposes `/` for hostname, version and environment and `/health` for a JSON health response. nginx serves both routes. Gunicorn listens only on `127.0.0.1:8000` with two worker processes. The service and firewall configuration are tracked in `configs/`; the application and dependency manifest are in `app/`.
+The original command output is available in `docs/evidence/00-preflight.txt`. The screenshots in this report were captured from a real terminal on the same WSL host. Screenshots of earlier fault tests are labelled as recorded transcripts.
 
 <div class="page-break"></div>
 
-# 1. Server deployment and request flow
+## 2. Server setup and application deployment
 
-## Service identity and permissions
+The required packages were installed using apt, including nginx, OpenSSH, UFW, Python virtual environment support and network diagnostic tools. A system account named `appsvc` was created with the non-login shell `/usr/sbin/nologin`.
 
-`devopsapp.service` runs under the non-login user `appsvc`. It uses a dedicated working directory and `EnvironmentFile=/etc/devopsapp/app.env`. Flask reads the configured `app.conf` for version and environment. The unit uses `Restart=on-failure`, `NoNewPrivileges=true`, `ProtectSystem=strict`, `ProtectHome=true` and `PrivateTmp=true`.
+The application was placed in `/opt/devopsapp/app`, with its own virtual environment at `/opt/devopsapp/venv`. Both settings files are stored in `/etc/devopsapp`. Application files and settings are owned by root and readable by the app group, while the virtual environment belongs to appsvc. This limits the permissions available to the running application.
 
-Selected real output from `docs/evidence/01-deployment.txt`:
+The permissions were checked using `ls -ld`. These are selected lines from the original deployment output.
 
 ```text
-$ getent passwd appsvc
-appsvc:x:999:989::/opt/devopsapp:/usr/sbin/nologin
-$ sudo ls -ld /opt/devopsapp /opt/devopsapp/{app,venv} /etc/devopsapp /var/log/devopsapp /etc/nginx/devopsapp-tls
 drwxr-x--- 2 root   appsvc 4096 Dec 18 19:04 /etc/devopsapp
 drwx------ 2 root   root   4096 Dec 18 19:04 /etc/nginx/devopsapp-tls
 drwxr-x--- 4 root   appsvc 4096 Dec 18 19:03 /opt/devopsapp
@@ -59,276 +54,89 @@ drwxr-x--- 5 appsvc appsvc 4096 Dec 18 19:03 /opt/devopsapp/venv
 drwxr-x--- 2 root   appsvc 4096 Dec 18 19:03 /var/log/devopsapp
 ```
 
-Root owns app code and configuration (0640); appsvc can read them. The virtual environment is appsvc-owned. The TLS private key is root-owned with mode 0600. nginx uses a self-signed localhost certificate and accepts TLS 1.2/1.3.
+The systemd service starts Gunicorn automatically and restarts it if it fails. It reads the environment from `/etc/devopsapp/app.env`, and Flask loads the app configuration from `app.conf`. Gunicorn's listener is accessible only through loopback. The unit also uses NoNewPrivileges, ProtectSystem, ProtectHome and PrivateTmp.
 
-```text
-$ systemctl status devopsapp.service nginx --no-pager
-● devopsapp.service - DevOps Endterm Flask application
-     Active: active (running) since Fri 2026-12-18 19:04:06 IST; 2s ago
-● nginx.service - A high performance web server and a reverse proxy server
-     Active: active (running) since Fri 2026-12-18 19:03:06 IST; 1min 2s ago
-$ curl -i http://localhost/
-HTTP/1.1 301 Moved Permanently
-Location: https://localhost/
-$ curl -ki https://localhost/health
-HTTP/1.1 200 OK
-{"status":"ok"}
-$ curl -ksS https://localhost/
-{"environment":"production","hostname":"NEO","version":"1.0"}
-```
+![Terminal screenshot showing active services, HTTP redirection, HTTPS responses and the loopback listener.](screenshots/deployment.png)
 
-## How one HTTP request travels to Flask
-
-1. **DNS and name resolution (application layer).** The client resolves a hostname to an IP address. localhost resolves on the local host. A real domain uses DNS, typically port 53.
-2. **IP and routing (network layer).** IP packets travel to the destination; for localhost, they stay on the loopback interface. Ethernet or Wi-Fi carries frames at the data-link/physical layers for remote clients.
-3. **TCP (transport layer).** A SYN, SYN-ACK and ACK establish a connection to port 80 or 443. Port 80 replies with 301 to HTTPS. On 443 the TLS handshake negotiates encryption and validates the server identity when trust is configured.
-4. **HTTP (application layer).** nginx decrypts the request and proxies it over a separate TCP connection to `127.0.0.1:8000`, sending HTTP and forwarding headers. A Gunicorn worker passes the request to Flask, which returns status and JSON. nginx encrypts the response for the client.
+The screenshot shows the actual HTTP 301 redirect, the application JSON, a healthy response using the local certificate and the Gunicorn listener. Full deployment output is in `docs/evidence/01-deployment.txt`.
 
 <div class="page-break"></div>
 
-# 2. Security and network verification
+## 3. Networking and security
 
-## SSH hardening
+SSH was first started through systemd, and a separate key-based login to localhost was tested before making changes. The original configuration was backed up. After installing the SSH hardening settings, `sshd -t` was used to validate the configuration and another key-based login was tested after reloading the service. Password and root login are disabled.
 
-OpenSSH was started via systemd. A separate localhost connection using the existing Ed25519 identity and public-key-only authentication succeeded before configuration changed. The configuration was backed up, validated, reloaded and key login re-tested. A successful connection after enabling UFW confirmed continued access.
+UFW was configured to deny incoming connections by default and allow outgoing traffic. The only inbound TCP ports allowed are 22 for SSH, 80 for HTTP and 443 for HTTPS. The nftables backend worked in this WSL environment.
 
-Selected evidence from `docs/evidence/02-security.txt`:
+![Live terminal screenshot showing the effective SSH settings and active UFW rules.](screenshots/security.png)
 
-```text
-$ sudo systemctl enable --now ssh.service
-active
-$ ssh (BatchMode, strict host verification, publickey only) localhost whoami
-atopc
-$ sudo sshd -t
-Configuration validation passed
-$ sudo systemctl reload ssh.service
-$ ssh (BatchMode, strict host verification, publickey only) localhost whoami
-atopc
-```
+### How a request reaches the application
 
-Effective settings after the reload:
+When a client enters a URL, name resolution finds the server's IP address. For localhost the address is on the loopback interface. For a remote domain, DNS can resolve its address, and IP routing moves the packets across networks. TCP establishes the connection using its three-way handshake. On port 443, TLS negotiates encryption and checks the server's certificate when it is trusted.
 
-```text
-port 22
-permitrootlogin no
-pubkeyauthentication yes
-passwordauthentication no
-kbdinteractiveauthentication no
-authenticationmethods publickey
-```
+nginx receives the HTTP request after decrypting it, then opens a separate TCP connection to Gunicorn on port 8000. Gunicorn passes the request to Flask, which returns the JSON response. nginx sends the response back to the client over the encrypted connection. In OSI terms, HTTP and DNS are application-layer protocols, TCP is the transport layer and IP is the network layer. Ethernet and Wi-Fi operate at the link and physical layers.
 
-## Firewall and connectivity
-
-UFW defaults to deny incoming traffic and allow outgoing traffic. Inbound exceptions are SSH, HTTP and HTTPS over TCP. The Ubuntu nftables backend worked on this WSL host.
-
-```text
-$ sudo ufw status verbose
-Status: active
-Logging: on (low)
-Default: deny (incoming), allow (outgoing), disabled (routed)
-To                         Action      From
-22/tcp                     ALLOW IN    Anywhere
-80/tcp                     ALLOW IN    Anywhere
-443/tcp                    ALLOW IN    Anywhere
-22/tcp (v6)                ALLOW IN    Anywhere (v6)
-80/tcp (v6)                ALLOW IN    Anywhere (v6)
-443/tcp (v6)               ALLOW IN    Anywhere (v6)
-$ sudo iptables -V
-iptables v1.8.10 (nf_tables)
-```
-
-The listener evidence from `ss` confirms ports 22, 80 and 443 accept connections on all IPv4 and IPv6 interfaces. The application is restricted to the IPv4 loopback socket, which is reachable only locally. The following tests demonstrate network-layer reachability and name resolution.
-
-```text
-$ ping -c 2 -W 3 localhost
-2 packets transmitted, 2 received, 0% packet loss, time 1004ms
-$ dig +noall +answer localhost
-localhost.       1200    IN      A       127.0.0.1
-$ dig +noall +answer example.com
-example.com.     300     IN      A       104.20.23.154
-example.com.     300     IN      A       172.66.147.243
-$ curl -ksS --max-time 5 https://localhost/health
-{"status":"ok"}
-```
+The network checks included `ping -c 2 -W 3 localhost` (0% packet loss) and `dig +noall +answer example.com`, which returned DNS A records. The full results are in `docs/evidence/02-security.txt`.
 
 <div class="page-break"></div>
 
-# 3. Troubleshooting experiments
+## 4. Troubleshooting
 
-Both controlled faults were reverted. The diagnostic process checked the listener, service status, application response, and relevant logs before making a targeted recovery.
+Two faults were introduced deliberately to understand how application and network failures behave.
 
-## Experiment A — stopped application: HTTP 502
+### Stopping the application
 
-Stopping Gunicorn left nginx running, so nginx responded but could not reach the upstream application. Selected output from `docs/evidence/03-service-fault.txt`:
+The Gunicorn service was stopped using `sudo systemctl stop devopsapp.service`. The nginx server was still working, but a request to the health endpoint returned HTTP 502 Bad Gateway. The service status was inactive, and `ss` showed no listener on port 8000. A direct curl request to that port also failed with exit code 7. The nginx error log reported a refused connection to the upstream server.
 
-```text
-$ sudo systemctl stop devopsapp.service
-$ curl -ki --max-time 5 https://localhost/health
-HTTP/1.1 502 Bad Gateway
-$ systemctl status devopsapp.service --no-pager -n 5
-     Active: inactive (dead) since Fri 2026-12-18 19:11:57 IST; 59ms ago
-$ sudo journalctl -u devopsapp.service -n 10 --no-pager
-Dec 18 19:11:57 NEO systemd[1]: devopsapp.service: Deactivated successfully.
-$ sudo ss -ltnp "( sport = :8000 )"
-State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
-$ curl -sS --max-time 3 http://127.0.0.1:8000/health
-curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Couldn't connect to server
-curl exit=7
-```
+Starting `devopsapp.service` again restored the listener. The health endpoint returned HTTP 200 after the workers finished starting.
 
-The nginx error log reported `connect() failed (111: Connection refused) while connecting to upstream`. With no listener on port 8000, the cause was isolated to the stopped app service. Starting it restored the upstream. One brief 502 occurred during startup, then retries succeeded.
+### Blocking the HTTPS port
 
-```text
-$ sudo systemctl start devopsapp.service
-$ curl -ki --max-time 5 https://localhost/health (retry until ready)
-HTTP/1.1 200 OK
-{"status":"ok"}
-$ systemctl is-active devopsapp.service
-active
-```
+A temporary iptables OUTPUT rule rejected traffic to localhost port 443. The request failed to connect even though nginx and Gunicorn were active. A direct request to port 8000 returned the healthy JSON response. The rejection rule counter recorded one packet and 60 bytes, which helped confirm the network rule caused the failure.
 
-## Experiment B — blocked HTTPS port: TCP rejection
+The exact temporary rule was removed, and an HTTPS request returned HTTP 200 again. UFW remained active.
 
-An isolated temporary IPv4 OUTPUT rule rejected TCP traffic to localhost port 443. The request failed before reaching nginx, while the services and direct upstream stayed healthy. Selected output from `docs/evidence/04-port-fault.txt`:
+![Real terminal screenshot of selected lines from the original recorded service and port fault transcripts.](screenshots/troubleshooting.png)
 
-```text
-$ sudo iptables -I OUTPUT 1 -p tcp -d 127.0.0.1 --dport 443 -m comment --comment devopsapp-demo-reject -j REJECT --reject-with tcp-reset
-$ curl -4ksS --max-time 3 https://localhost/health
-curl: (7) Failed to connect to localhost port 443 after 2 ms: Couldn't connect to server
-curl exit=7
-$ systemctl is-active nginx devopsapp
-active
-active
-$ curl -sS --max-time 3 http://127.0.0.1:8000/health
-{"status":"ok"}
-```
-
-The temporary rule's counter was one packet (60 bytes). The exact rule was removed with `iptables -D OUTPUT` using the same match and rejection options. Recovery:
-
-```text
-$ curl -4fki --max-time 5 https://localhost/health
-HTTP/1.1 200 OK
-{"status":"ok"}
-$ sudo iptables -C OUTPUT (temporary rule)
-Temporary rule no longer present
-$ sudo ufw status
-Status: active
-```
-
-Compared with the 502, the healthy upstream and matching rule counter confirmed the network-layer cause. The restrictive UFW policy stayed active. Full commands and diagnosis are in `docs/troubleshooting.md`.
+The important difference was what the client saw. A 502 response meant nginx was reachable but its upstream application was unavailable. A TCP connection failure meant the connection could not reach the HTTPS endpoint. The complete commands, journal excerpts and recovery steps are in `docs/troubleshooting.md`.
 
 <div class="page-break"></div>
 
-# 4. Automation and monitoring
+## 5. Monitoring and automation
 
-## Health checks
+The Bash script `scripts/healthcheck.sh` checks disk usage, memory availability, CPU utilization and the application health endpoint. It writes timestamped results to `/var/log/devopsapp/monitor.log`. The CPU value is calculated by comparing two samples from `/proc/stat`. The endpoint check uses timeouts and requires HTTP 200 with JSON status equal to `ok`.
 
-`scripts/healthcheck.sh` uses strict Bash settings, dependency and threshold validation, timestamped logs and bounded curl timeouts. It samples disk by filesystem, memory by MemAvailable, CPU by interval deltas in `/proc/stat`, and requires HTTP 200 plus JSON status `ok`. WARN and CRIT thresholds default to 80% and 90%. Exit codes are 0 healthy, 1 warning, 2 critical, 64 invalid input and 74 execution/log failure.
+Resource warnings are triggered at 80% and critical alerts at 90% by default. Both thresholds can be changed through environment variables. The script returns 0 for a healthy result, 1 for a warning, 2 for a critical result, 64 for invalid input and 74 for execution or logging errors. Tests confirmed that stopping the application produced a critical alert and restarting it restored the healthy result.
 
-`devopsapp-monitor.timer` triggers the unprivileged monitoring service 30 seconds after boot and every 60 seconds thereafter. Logs are written to `/var/log/devopsapp/monitor.log`, owned by appsvc with mode 0640.
+A systemd timer runs the monitor every minute as appsvc. ShellCheck and Bash syntax validation passed for both shell scripts.
 
-Real excerpts from `docs/evidence/03-monitoring.txt`:
+![Terminal screenshot of live monitoring and lint checks, followed by recorded provisioning test outputs.](screenshots/monitoring.png)
 
-```text
-$ sudo -u appsvc /opt/devopsapp/app/healthcheck.sh
-2026-12-18T19:11:39+05:30 [INFO] disk=2%
-2026-12-18T19:11:39+05:30 [INFO] memory=19%
-2026-12-18T19:11:40+05:30 [INFO] cpu=4%
-2026-12-18T19:11:40+05:30 [INFO] health=ok (HTTP 200, JSON status ok)
-2026-12-18T19:11:40+05:30 [INFO] overall=healthy
-exit=0
-$ sudo -u appsvc env WARN_THRESHOLD=1 CRIT_THRESHOLD=100 /opt/devopsapp/app/healthcheck.sh
-2026-12-18T19:11:41+05:30 [WARN] overall=warning
-exit=1
-$ WARN_THRESHOLD=95 CRIT_THRESHOLD=90 scripts/healthcheck.sh
-healthcheck: thresholds must satisfy 1 <= WARN < CRIT <= 100
-exit=64
-```
+The `scripts/setup.sh` script automates package installation, service account creation, app deployment, nginx TLS configuration, SSH hardening, UFW and the monitoring timer. It checks the operating system and permissions, backs up modified settings, validates configurations and confirms SSH key login before and after hardening.
 
-With Gunicorn stopped, the monitor returned a critical failure. After restarting Gunicorn the monitor returned healthy again.
-
-```text
-2026-12-18T19:12:21+05:30 [CRIT] health check failed (HTTP 502 or invalid JSON status)
-2026-12-18T19:12:21+05:30 [CRIT] overall=critical
-exit=2
-2026-12-18T19:12:23+05:30 [INFO] overall=healthy
-exit=0
-```
-
-## Reproducible provisioning
-
-`scripts/setup.sh` verifies root, Ubuntu, systemd and the operator's SSH identity. It installs missing dependencies, creates paths and the service user, preserves settings and TLS material, backs up modified files, validates nginx and SSH, provisions UFW and enables monitoring. A lock prevents concurrent setup runs. The dry-run and two live reruns passed. Excerpts from `docs/evidence/05-automation.txt`:
-
-```text
-$ shellcheck scripts/setup.sh scripts/healthcheck.sh
-ShellCheck exit: 0
-Dry-run exit: 0
-=== Setup run 1 ===
-$ sudo scripts/setup.sh --ssh-user atopc --ssh-key /home/atopc/.ssh/id_ed25519
-Setup exit: 0
-=== Setup run 2 ===
-$ sudo scripts/setup.sh --ssh-user atopc --ssh-key /home/atopc/.ssh/id_ed25519
-Setup exit: 0
-$ systemctl is-active devopsapp nginx ssh devopsapp-monitor.timer
-active
-active
-active
-active
-```
-
-The TLS certificate fingerprint before setup and after each run was identical, demonstrating certificate preservation. The same settings, service names and firewall rules persisted. A clean VM was not separately provisioned.
+A dry-run and two full reruns returned exit code 0, with the same certificate fingerprint before and after each setup. An independent QA check later ran setup a third time successfully. The scripts and evidence are included in the repository.
 
 <div class="page-break"></div>
 
-# 5. Git workflow and project delivery
+## 6. Git workflow and conclusion
 
-The local project and public GitHub repository track all automation, application sources, configuration, documentation and command evidence. The feature branches were developed in isolated worktrees and merged via real pull requests.
+The project was maintained in a public GitHub repository. Monitoring and security were developed on separate feature branches using Git worktrees, then merged through actual pull requests.
 
-| Feature branch | PR | Result |
-|:---|:---|:---|
-| feature/monitoring | [#1](https://github.com/AyushC-0/DevOps_Endterm/pull/1) | MERGED |
-| feature/security-hardening | [#2](https://github.com/AyushC-0/DevOps_Endterm/pull/2) | MERGED |
+- [PR #1 – Monitoring](https://github.com/AyushC-0/DevOps_Endterm/pull/1)
+- [PR #2 – Security hardening](https://github.com/AyushC-0/DevOps_Endterm/pull/2)
 
-At the recorded Git-workflow snapshot the history contained 19 commits, exceeding the eight-commit requirement. Selected retained lines from `git log --oneline --graph --decorate --all` and count (evidence `06-git-workflow.txt`):
+![Terminal screenshot showing the merged pull requests, commit history and published v1.0 release.](screenshots/git-workflow.png)
 
-```text
-*   c2a7743 (HEAD -> main, origin/main) Merge pull request #2 from AyushC-0/feature/security-hardening
-|\
-| *   f43c89e (origin/feature/security-hardening, feature/security-hardening) fix: resolve README security and monitoring merge conflict
-| |\
-| |/
-|/|
-* |   238291d Merge pull request #1 from AyushC-0/feature/monitoring
-$ git rev-list --count HEAD
-19
-```
-
-## Real merge conflict
-
-Both branches edited the same README Operations line. After merging monitoring, the security worktree attempted to merge origin/main. Selected output from `docs/merge-conflict.md`:
+A planned conflict was created by editing the same README line on both branches. After the monitoring branch merged, merging main into the security branch produced the following actual output:
 
 ```text
-$ git merge origin/main
 Auto-merging README.md
 CONFLICT (content): Merge conflict in README.md
 Automatic merge failed; fix conflicts and then commit the result.
-git merge exit: 1
-$ git status --short
-UU README.md
-<<<<<<< HEAD
-Use key-only SSH for administration and maintain the restricted UFW inbound policy.
-=======
-Monitor resource thresholds and the HTTPS health endpoint with the scheduled healthcheck.
->>>>>>> origin/main
 ```
 
-Both requirements were retained by combining the sentences, staging README and confirming there were no unmerged paths. Commit f43c89e records the manual resolution. PR #2 then merged. Release tagging occurs after final QA, with target [v1.0](https://github.com/AyushC-0/DevOps_Endterm/releases/tag/v1.0).
+The conflict markers were removed manually and both descriptions were combined. The resolved README kept the SSH and firewall instructions as well as the monitoring information. Commit `f43c89e` records the resolution. The screenshot shows 23 commits at the time it was captured and the published [v1.0 release](https://github.com/AyushC-0/DevOps_Endterm/releases/tag/v1.0).
 
-## WSL limitations and reproduction
+The main outcome was a working Flask app running inside systemd, reachable through nginx with HTTPS, restricted by UFW and monitored automatically. The testing took place on WSL2 with NAT networking. UFW worked with nftables, although other WSL kernels may require iptables-legacy. A separate clean Ubuntu VM and external LAN or public reachability were outside the executed tests. The local self-signed certificate requires explicit trust to verify the server's identity.
 
-- WSL2 was in NAT mode. The Linux localhost path and application services were verified. LAN and public access through Windows were outside the test scope.
-- nftables worked with UFW. Other WSL kernels may require iptables-legacy after diagnosing netfilter compatibility. systemd must be enabled.
-- The local self-signed TLS certificate requires explicit trust for identity verification. The `curl -k` command is used for the localhost demonstration. For production, use a publicly trusted certificate.
-- The setup script passed a dry-run and two live reruns on the existing WSL host. It targets systemd-enabled Ubuntu with an authorized SSH key and ports available. A separate fresh Ubuntu VM was not tested.
-
-Repository paths: `README.md` for setup and operation, `docs/troubleshooting.md` for fault diagnosis, `docs/evidence/` for transcripts, and `docs/WORKLOG.md` for the chronological record.
+The README, scripts, configuration templates, troubleshooting notes and evidence provide the steps needed to review and reproduce the project.
