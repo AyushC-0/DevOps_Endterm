@@ -1,0 +1,27 @@
+digraph deployment {
+  graph [rankdir=TB, bgcolor="white", pad=0.15, nodesep=0.26, ranksep=0.33, fontname="DejaVu Sans"];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, margin="0.17,0.09", color="#294353", fillcolor="#edf4f7"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#294353"];
+  client [label="Client / browser / curl", fillcolor="#f3f3f3"];
+  subgraph cluster_vm {
+    label="Ubuntu 24.04 WSL2  •  UFW permits 22, 80, 443 TCP";
+    color="#6b8794"; style=rounded; fontname="DejaVu Sans"; fontsize=11;
+    nginx [label="nginx\nHTTP 80 → HTTPS 443\nTLS termination", fillcolor="#d8e8ef"];
+    gunicorn [label="Gunicorn / Flask\n127.0.0.1:8000\nappsvc (non-login)", fillcolor="#dceee0"];
+    svc [label="systemd\ndevopsapp.service"];
+    conf [label="/etc/devopsapp/\napp.conf + app.env"];
+    timer [label="systemd monitor timer"];
+    check [label="healthcheck.sh\nCPU • memory • disk • /health"];
+    logs [label="/var/log/devopsapp/monitor.log"];
+    {rank=same; nginx; timer}
+    {rank=same; gunicorn; check}
+    {rank=same; svc; conf; logs}
+    nginx -> gunicorn [label="HTTP over loopback"];
+    svc -> gunicorn [label="manages", constraint=false];
+    conf -> gunicorn [label="settings", constraint=false];
+    timer -> check [label="runs"];
+    check -> nginx [label="HTTPS probe", constraint=false, style=dashed];
+    check -> logs [label="timestamped logs"];
+  }
+  client -> nginx [label="TCP 80 / TCP 443 + TLS"];
+}
